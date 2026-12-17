@@ -10,3 +10,6 @@ server.log
 # Python service files
 __pycache__/
 *.pyc
+
+# developer self-check (not published)
+test_server.py
