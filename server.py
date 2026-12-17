@@ -231,6 +231,7 @@ def fetch_details(appid):
         "currency": price.get("currency"),
         "release_date": release_date,
         "release_ts": parse_release_ts(release_date),
+        "has_demo": bool(data.get("demos")),
         "coming_soon": bool((data.get("release_date") or {}).get("coming_soon")),
         "genres": [g.get("description") for g in data.get("genres", []) if g.get("description")],
         "image": data.get("header_image") or default_header(appid),

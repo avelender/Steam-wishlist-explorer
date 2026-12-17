@@ -11,7 +11,7 @@ sorting, tag filtering, search
 
 ## Features
 
-- Game list as rows: cover, title, tags, release date, rating, discounted price
+- Game list as rows: cover, title, tags, release date, rating, demo availability, discounted price
 - Tag panel. The tag list is recalculated on the fly to match the current filters
 - Sorting by date added, title, price, discount, rating and release date,
   with a direction toggle

@@ -99,7 +99,7 @@
   .cols {
     position: sticky; top: 52px; z-index: 5;
     display: grid;
-    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 150px;
+    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 70px 150px;
     gap: 12px; align-items: center;
     padding: 6px 12px 6px 6px; margin-bottom: 4px;
     background: var(--bg);
@@ -111,7 +111,7 @@
   .tagsep { height: 1px; background: #3b5a77; margin: 4px 2px; flex-shrink: 0; }
   .row {
     display: grid;
-    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 150px;
+    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 70px 150px;
     gap: 12px; align-items: center;
     background: var(--panel); border: 1px solid #2f4a63; border-radius: 5px;
     padding: 6px 12px 6px 6px; margin-bottom: 6px;
@@ -136,6 +136,9 @@
   .mini.active { color: var(--accent); background: #1e3a52; }
   .more { color: var(--muted); font-size: 11px; align-self: center; }
   .row .date { color: var(--muted); font-size: 12px; text-align: right; }
+  .demo { text-align: center; }
+  .demo .yes { color: var(--green); font-weight: 700; }
+  .demo .no { color: var(--muted); }
   .review { font-weight: 700; text-align: center; }
   .review.g { color: var(--green); } .review.y { color: var(--yellow); } .review.r { color: var(--red); }
   .price-cell { text-align: right; font-size: 13px; }
@@ -168,7 +171,7 @@
     .row .name { grid-column: 2; grid-row: 1; }
     .row .tagline { grid-column: 2; grid-row: 2; }
     .row .price-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
-    .row .date, .row .review { display: none; }
+    .row .date, .row .review, .row .demo { display: none; }
   }
 </style>
 </head>
@@ -183,6 +186,7 @@
     <option value="discount">by discount</option>
     <option value="review">by rating</option>
     <option value="release">by release date</option>
+    <option value="demo">by demo</option>
   </select>
   <button id="dir" title="Toggle sort direction">↓</button>
   <button id="refresh">Refresh data</button>
@@ -198,6 +202,7 @@
       <span>Tags</span>
       <span class="c-r">Release date</span>
       <span class="c-c">Rating</span>
+      <span class="c-c">Demo</span>
       <span class="c-r">Price</span>
     </div>
     <div id="rows"></div>
@@ -241,7 +246,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const DEFAULT_DIR = { date_added: -1, name: 1, price: 1, discount: -1, review: -1, release: -1 };
+const DEFAULT_DIR = { date_added: -1, name: 1, price: 1, discount: -1, review: -1, release: -1, demo: 1 };
 
 async function load() {
   try {
@@ -317,6 +322,7 @@ function filteredGames() {
       case "discount": r = (a.discount || 0) - (b.discount || 0); break;
       case "review": r = (a.review_percent ?? -1) - (b.review_percent ?? -1); break;
       case "release": r = (a.release_ts ?? -Infinity) - (b.release_ts ?? -Infinity); break;
+      case "demo": r = (a.has_demo ? 1 : 0) - (b.has_demo ? 1 : 0); break;
       default: r = (a.date_added || 0) - (b.date_added || 0);
     }
     return r * dir;
@@ -370,7 +376,7 @@ function rowHtml(g) {
       <div class="skeleton thumb"></div>
       <div><div class="skeleton" style="width:70%"></div></div>
       <div><div class="skeleton" style="width:60%"></div></div>
-      <div></div><div></div><div></div>
+      <div></div><div></div><div></div><div></div>
     </div>`;
   }
   const img = g.image || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`;
@@ -391,6 +397,7 @@ function rowHtml(g) {
     <div class="tagline">${tags}</div>
     <div class="date">${date}</div>
     <div>${reviewHtml(g)}</div>
+    <div class="demo">${g.has_demo ? '<span class="yes">✔</span>' : '<span class="no">—</span>'}</div>
     <div class="price-cell">${priceHtml(g)}</div>
   </a>`;
 }
