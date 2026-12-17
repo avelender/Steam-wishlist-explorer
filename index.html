@@ -419,7 +419,7 @@ function rowHtml(g) {
   const date = g.release_date ? esc(g.release_date) : "";
   return `<a class="row" href="https://store.steampowered.com/app/${g.appid}" target="_blank" rel="noopener">
     <img class="thumb" src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
-    <div class="name"><span class="name-text">${esc(g.name || "Untitled")}</span><button class="copybtn" data-name="${esc(g.name || "")}" title="Copy title"><svg width="13" height="13" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <div class="name"><span class="name-text">${esc(g.name || "Untitled")}</span><button class="copybtn" data-name="${esc(g.name || "")}" title="Copy title"><svg width="15" height="15" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
     <div class="tagline">${tags}</div>
     <div class="date">${date}</div>
     <div>${reviewHtml(g)}</div>
@@ -483,7 +483,7 @@ $("rows").addEventListener("click", e => {
       copy.textContent = "✔";
       setTimeout(() => {
         copy.classList.remove("ok");
-        copy.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        copy.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
       }, 1200);
     });
     return;
