@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Wishlist Explorer</title>
+<style>
+  :root {
+    --bg: #1b2838;
+    --bg2: #16202d;
+    --panel: #20364b;
+    --panel2: #2a475e;
+    --text: #c7d5e0;
+    --muted: #8f98a0;
+    --accent: #66c0f4;
+    --green: #a1cd44;
+    --yellow: #d9b34a;
+    --red: #c15755;
+    --discount: #4c6b22;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg2); padding: 10px 16px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    box-shadow: 0 1px 6px rgba(0,0,0,.5);
+  }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; color: #fff; white-space: nowrap; }
+  header h1 span { color: var(--accent); }
+  #search {
+    flex: 1 1 180px; max-width: 320px;
+    background: var(--panel); color: var(--text); border: 1px solid #3b5a77;
+    border-radius: 4px; padding: 7px 10px; outline: none;
+  }
+  #search:focus { border-color: var(--accent); }
+  select, button {
+    background: var(--panel); color: var(--text); border: 1px solid #3b5a77;
+    border-radius: 4px; padding: 7px 10px; cursor: pointer; outline: none;
+    font-family: inherit; font-size: 13px;
+  }
+  select:hover, button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  #refresh { background: var(--panel2); color: #fff; }
+  #sync { font-size: 12px; color: var(--muted); min-width: 140px; }
+  #sync .err { color: var(--red); }
+  .spin {
+    display: inline-block; width: 11px; height: 11px; margin-right: 6px;
+    border: 2px solid #3b5a77; border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .8s linear infinite; vertical-align: -1px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer {
+    display: flex; justify-content: center; align-items: center; gap: 14px;
+    padding: 14px 16px 22px; color: var(--muted); font-size: 12px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  .layout { display: flex; gap: 14px; padding: 12px 16px 40px; align-items: flex-start; }
+  main { flex: 1; min-width: 0; }
+
+  /* ------- tag panel (right) ------- */
+  aside {
+    width: 280px; flex-shrink: 0; position: sticky; top: 64px;
+    background: var(--bg2); border: 1px solid #2a3f55; border-radius: 6px; padding: 10px;
+  }
+  .side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .side-head b { color: #fff; font-size: 14px; }
+  .sortbtns { display: flex; gap: 4px; }
+  .sortbtns button { font-size: 11px; padding: 3px 8px; }
+  .sortbtns button.active { background: var(--accent); color: #10202f; border-color: var(--accent); font-weight: 600; }
+  .side-modes { display: flex; flex-direction: column; gap: 4px; font-size: 12px; margin-bottom: 8px; }
+  .side-modes label { cursor: pointer; user-select: none; display: flex; gap: 6px; align-items: center; }
+  .side-modes input { accent-color: var(--accent); }
+  #cleartags { font-size: 12px; padding: 4px 8px; width: 100%; margin-bottom: 8px; }
+  #taglist {
+    max-height: calc(100vh - 250px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 3px; padding-right: 4px;
+  }
+  .tagrow {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid #3b5a77; color: var(--text);
+    border-radius: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer;
+    text-align: left; font-family: inherit;
+  }
+  .tagrow .n { color: var(--muted); flex-shrink: 0; }
+  .tagrow:hover { border-color: var(--accent); }
+  .tagrow.active { background: var(--accent); color: #10202f; border-color: var(--accent); font-weight: 600; }
+  .tagrow.active .n { color: #10202f; }
+
+  /* ------- game list ------- */
+  #counter { color: var(--muted); font-size: 12px; margin: 0 0 8px 2px; }
+  .cols {
+    position: sticky; top: 52px; z-index: 5;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 150px;
+    gap: 12px; align-items: center;
+    padding: 6px 12px 6px 6px; margin-bottom: 4px;
+    background: var(--bg);
+    border-bottom: 1px solid #3b5a77;
+    color: var(--muted); font-size: 11px; letter-spacing: .4px; text-transform: uppercase;
+  }
+  .cols .c-r { text-align: right; }
+  .cols .c-c { text-align: center; }
+  .tagsep { height: 1px; background: #3b5a77; margin: 4px 2px; flex-shrink: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1.2fr) minmax(170px, 1fr) 125px 50px 150px;
+    gap: 12px; align-items: center;
+    background: var(--panel); border: 1px solid #2f4a63; border-radius: 5px;
+    padding: 6px 12px 6px 6px; margin-bottom: 6px;
+    text-decoration: none; color: var(--text);
+    transition: border-color .12s, background .12s;
+  }
+  .row:hover { border-color: var(--accent); background: var(--panel2); }
+  .row img.thumb {
+    width: 92px; height: 43px; object-fit: cover; display: block;
+    border-radius: 3px; background: #0e1621;
+  }
+  .row .name {
+    color: #fff; font-weight: 600; font-size: 14px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row .tagline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .mini {
+    background: #172a3c; border-radius: 3px; padding: 1px 6px; font-size: 11px;
+    color: var(--muted); cursor: pointer; border: none; font-family: inherit;
+  }
+  .mini:hover { color: var(--accent); }
+  .mini.active { color: var(--accent); background: #1e3a52; }
+  .more { color: var(--muted); font-size: 11px; align-self: center; }
+  .row .date { color: var(--muted); font-size: 12px; text-align: right; }
+  .review { font-weight: 700; text-align: center; }
+  .review.g { color: var(--green); } .review.y { color: var(--yellow); } .review.r { color: var(--red); }
+  .price-cell { text-align: right; font-size: 13px; }
+  .discount-badge {
+    background: var(--discount); color: #beee11; font-weight: 700;
+    padding: 2px 5px; border-radius: 3px; font-size: 12px; margin-right: 6px;
+  }
+  .old { color: var(--muted); text-decoration: line-through; font-size: 11px; margin-right: 6px; }
+  .final { color: #beee11; font-weight: 600; }
+  .free { color: var(--green); font-weight: 600; }
+  .skeleton {
+    height: 12px; border-radius: 3px;
+    background: linear-gradient(90deg, #24384c 25%, #2f4a63 50%, #24384c 75%);
+    background-size: 200% 100%; animation: shine 1.4s infinite;
+  }
+  .skeleton.thumb { width: 92px; height: 43px; }
+  @keyframes shine { to { background-position: -200% 0; } }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    aside { width: 100%; position: static; order: -1; }
+    #taglist { max-height: 200px; }
+    .cols { display: none; }
+    .row {
+      grid-template-columns: 70px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+    }
+    .row img.thumb { width: 70px; height: 33px; }
+    .row .name { grid-column: 2; grid-row: 1; }
+    .row .tagline { grid-column: 2; grid-row: 2; }
+    .row .price-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+    .row .date, .row .review { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Steam Wishlist <span>Explorer</span></h1>
+  <input id="search" type="search" placeholder="Search by title and tags…">
+  <select id="sort">
+    <option value="date_added">by date added</option>
+    <option value="name">by title</option>
+    <option value="price">by price</option>
+    <option value="discount">by discount</option>
+    <option value="review">by rating</option>
+    <option value="release">by release date</option>
+  </select>
+  <button id="dir" title="Toggle sort direction">↓</button>
+  <button id="refresh">Refresh data</button>
+  <div id="sync"></div>
+</header>
+
+<div class="layout">
+  <main>
+    <div id="counter"></div>
+    <div class="cols">
+      <span></span>
+      <span>Title</span>
+      <span>Tags</span>
+      <span class="c-r">Release date</span>
+      <span class="c-c">Rating</span>
+      <span class="c-r">Price</span>
+    </div>
+    <div id="rows"></div>
+  </main>
+
+  <aside>
+    <div class="side-head">
+      <b>Tags</b>
+      <div class="sortbtns">
+        <button id="tagbycount" class="active">by count</button>
+        <button id="tagbyalpha">A–Z</button>
+      </div>
+    </div>
+    <div class="side-modes">
+      <label><input type="radio" name="tagmode" value="any"> match any of the selected</label>
+      <label><input type="radio" name="tagmode" value="all" checked> match all selected</label>
+    </div>
+    <button id="cleartags">Clear selection</button>
+    <div id="taglist"></div>
+  </aside>
+</div>
+
+<footer>
+  <span>© 2026 Avelender · Steam Wishlist Explorer</span>
+  <!-- TODO: replace the link below with your repository URL once created -->
+  <a href="https://github.com/Avelender/steam-wishlist-explorer" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<script>
+"use strict";
+
+let GAMES = [];
+let SYNC = { running: false };
+let selectedTags = new Set();
+let tagMode = "all";
+let tagSort = "count";
+let sortKey = "date_added";
+let sortDir = -1;
+let query = "";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const DEFAULT_DIR = { date_added: -1, name: 1, price: 1, discount: -1, review: -1, release: -1 };
+
+async function load() {
+  try {
+    const resp = await fetch("/api/wishlist");
+    const data = await resp.json();
+    GAMES = data.games || [];
+    SYNC = data.sync || { running: false };
+    render();
+  } catch (e) {
+    $("sync").innerHTML = '<span class="err">Server unavailable</span>';
+  }
+  schedulePoll();
+}
+
+function schedulePoll() {
+  if (SYNC.running) setTimeout(load, 3000);
+}
+
+function tagCounts() {
+  // Count tags only across games that match the current search and already
+  // selected tags — so the list only keeps tags compatible with the filters
+  let base = GAMES.filter(g => !g.pending);
+  if (query) {
+    const q = query.toLowerCase();
+    base = base.filter(g =>
+      (g.name || "").toLowerCase().includes(q) ||
+      (g.tags || []).some(t => t.toLowerCase().includes(q)));
+  }
+  if (selectedTags.size) {
+    base = base.filter(g => {
+      const tags = g.tags || [];
+      return tagMode === "all"
+        ? [...selectedTags].every(t => tags.includes(t))
+        : [...selectedTags].some(t => tags.includes(t));
+    });
+  }
+  const counts = new Map();
+  for (const g of base) {
+    if (!g.tags) continue;
+    for (const t of g.tags) counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  return [...counts.entries()];
+}
+
+function sortTagList(list) {
+  if (tagSort === "alpha") list.sort((a, b) => a[0].localeCompare(b[0]));
+  else list.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return list;
+}
+
+function filteredGames() {
+  let list = GAMES.filter(g => !g.pending);
+  if (query) {
+    const q = query.toLowerCase();
+    list = list.filter(g =>
+      (g.name || "").toLowerCase().includes(q) ||
+      (g.tags || []).some(t => t.toLowerCase().includes(q)));
+  }
+  if (selectedTags.size) {
+    list = list.filter(g => {
+      const tags = g.tags || [];
+      return tagMode === "all"
+        ? [...selectedTags].every(t => tags.includes(t))
+        : [...selectedTags].some(t => tags.includes(t));
+    });
+  }
+  const dir = sortDir;
+  list.sort((a, b) => {
+    let r = 0;
+    switch (sortKey) {
+      case "name": r = (a.name || "").localeCompare(b.name || "", "en"); break;
+      case "price": r = priceNum(a) - priceNum(b); break;
+      case "discount": r = (a.discount || 0) - (b.discount || 0); break;
+      case "review": r = (a.review_percent ?? -1) - (b.review_percent ?? -1); break;
+      case "release": r = (a.release_ts ?? -Infinity) - (b.release_ts ?? -Infinity); break;
+      default: r = (a.date_added || 0) - (b.date_added || 0);
+    }
+    return r * dir;
+  });
+  return list;
+}
+
+function priceNum(g) {
+  if (g.is_free) return 0;
+  return (g.price_final == null) ? Infinity : g.price_final;
+}
+
+function renderTags() {
+  const list = tagCounts();
+  const counts = new Map(list);
+  // selected tags always go first, even if they no longer have matches
+  const chosen = sortTagList([...selectedTags].map(t => [t, counts.get(t) || 0]));
+  const rest = sortTagList(list.filter(it => !selectedTags.has(it[0])));
+  $("taglist").innerHTML = chosen.map(tagBtn).join("") +
+    (chosen.length ? '<div class="tagsep"></div>' : "") +
+    rest.map(tagBtn).join("");
+}
+
+function tagBtn(item) {
+  const tag = item[0], n = item[1];
+  return `<button class="tagrow${selectedTags.has(tag) ? " active" : ""}" data-tag="${esc(tag)}">` +
+    `<span>${esc(tag)}</span><span class="n">${n}</span></button>`;
+}
+
+function priceHtml(g) {
+  if (g.is_free) return '<span class="free">Free</span>';
+  if (g.price_formatted == null) return "";
+  let html = "";
+  if (g.discount > 0) {
+    html += `<span class="discount-badge">-${g.discount}%</span>`;
+    if (g.price_initial_formatted) html += `<span class="old">${esc(g.price_initial_formatted)}</span>`;
+  }
+  html += `<span class="final">${esc(g.price_formatted)}</span>`;
+  return html;
+}
+
+function reviewHtml(g) {
+  if (g.review_percent == null) return "";
+  const cls = g.review_percent >= 70 ? "g" : (g.review_percent >= 40 ? "y" : "r");
+  return `<span class="review ${cls}">${g.review_percent}%</span>`;
+}
+
+function rowHtml(g) {
+  if (g.pending) {
+    return `<div class="row pending">
+      <div class="skeleton thumb"></div>
+      <div><div class="skeleton" style="width:70%"></div></div>
+      <div><div class="skeleton" style="width:60%"></div></div>
+      <div></div><div></div><div></div>
+    </div>`;
+  }
+  const img = g.image || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`;
+  const allTags = g.tags || [];
+  // tags selected in the filter are shown first
+  const ordered = selectedTags.size
+    ? [...allTags].sort((a, b) => (selectedTags.has(b) ? 1 : 0) - (selectedTags.has(a) ? 1 : 0))
+    : allTags;
+  const shown = ordered.slice(0, 5);
+  let tags = shown.map(t =>
+    `<button class="mini${selectedTags.has(t) ? " active" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
+  if (allTags.length > shown.length)
+    tags += `<span class="more">+${allTags.length - shown.length}</span>`;
+  const date = g.release_date ? esc(g.release_date) : "";
+  return `<a class="row" href="https://store.steampowered.com/app/${g.appid}" target="_blank" rel="noopener">
+    <img class="thumb" src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
+    <div class="name">${esc(g.name || "Untitled")}</div>
+    <div class="tagline">${tags}</div>
+    <div class="date">${date}</div>
+    <div>${reviewHtml(g)}</div>
+    <div class="price-cell">${priceHtml(g)}</div>
+  </a>`;
+}
+
+function render() {
+  renderTags();
+  const list = filteredGames();
+  const ready = GAMES.filter(g => !g.pending).length;
+  $("counter").textContent = `Showing ${list.length} of ${ready} games`;
+  $("rows").innerHTML = list.length ? list.map(rowHtml).join("")
+    : '<div class="empty">Nothing found — try changing the filters</div>';
+  renderSync();
+}
+
+function renderSync() {
+  const el = $("sync");
+  const btn = $("refresh");
+  if (SYNC.running) {
+    btn.disabled = true;
+    let text = `Updating: ${SYNC.done}/${SYNC.total}`;
+    if (SYNC.failed) text += ` (${SYNC.failed} failed)`;
+    el.innerHTML = '<span class="spin"></span>' + esc(text);
+  } else {
+    btn.disabled = false;
+    if (SYNC.error) el.innerHTML = `<span class="err">${esc(SYNC.error)}</span>`;
+    else if (SYNC.total) el.textContent = `Done: ${SYNC.done}/${SYNC.total}`;
+    else el.textContent = "";
+  }
+}
+
+$("search").addEventListener("input", e => { query = e.target.value.trim(); render(); });
+$("sort").addEventListener("change", e => {
+  sortKey = e.target.value;
+  sortDir = DEFAULT_DIR[sortKey];
+  $("dir").textContent = sortDir === -1 ? "↓" : "↑";
+  render();
+});
+$("dir").addEventListener("click", () => { sortDir = -sortDir; render(); });
+$("tagbycount").addEventListener("click", () => { tagSort = "count"; tagSortUi(); });
+$("tagbyalpha").addEventListener("click", () => { tagSort = "alpha"; tagSortUi(); });
+function tagSortUi() {
+  $("tagbycount").classList.toggle("active", tagSort === "count");
+  $("tagbyalpha").classList.toggle("active", tagSort === "alpha");
+  renderTags();
+}
+$("taglist").addEventListener("click", e => {
+  const tag = e.target.closest(".tagrow");
+  if (!tag) return;
+  toggleTag(tag.dataset.tag);
+});
+$("rows").addEventListener("click", e => {
+  const mini = e.target.closest(".mini");
+  if (!mini) return;
+  e.preventDefault();
+  toggleTag(mini.dataset.tag);
+});
+function toggleTag(name) {
+  const willSelect = !selectedTags.has(name);
+  selectedTags.has(name) ? selectedTags.delete(name) : selectedTags.add(name);
+  render();
+  if (willSelect) {
+    const el = [...document.querySelectorAll("#taglist .tagrow")]
+      .find(t => t.dataset.tag === name);
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
+}
+document.querySelectorAll('input[name="tagmode"]').forEach(r =>
+  r.addEventListener("change", e => { tagMode = e.target.value; render(); }));
+$("cleartags").addEventListener("click", () => { selectedTags.clear(); render(); });
+$("refresh").addEventListener("click", async () => {
+  try {
+    await fetch("/api/refresh", { method: "POST" });
+  } catch (e) {}
+  load();
+});
+
+load();
+</script>
+</body>
+</html>
