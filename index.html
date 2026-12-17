@@ -397,7 +397,7 @@ function rowHtml(g) {
     <div class="tagline">${tags}</div>
     <div class="date">${date}</div>
     <div>${reviewHtml(g)}</div>
-    <div class="demo">${g.has_demo ? '<span class="yes">✔</span>' : '<span class="no">—</span>'}</div>
+    <div class="demo">${g.has_demo ? '<span class="yes">✔</span>' : (g.has_demo === false ? '<span class="no">—</span>' : '')}</div>
     <div class="price-cell">${priceHtml(g)}</div>
   </a>`;
 }
