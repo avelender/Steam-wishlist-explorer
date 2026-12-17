@@ -125,8 +125,17 @@
   }
   .row .name {
     color: #fff; font-weight: 600; font-size: 14px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 5px; min-width: 0;
   }
+  .row .name .name-text {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .copybtn {
+    flex-shrink: 0; background: none; border: none; padding: 1px 3px;
+    color: var(--muted); opacity: .5; cursor: pointer; line-height: 0;
+  }
+  .copybtn:hover { opacity: 1; color: var(--accent); }
+  .copybtn.ok { opacity: 1; color: var(--green); }
   .row .tagline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .mini {
     background: #172a3c; border-radius: 3px; padding: 1px 6px; font-size: 11px;
@@ -245,6 +254,23 @@ let query = "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function copyText(text) {
+  // navigator.clipboard works only on secure pages (localhost); on plain
+  // http addresses of the home network we fall back to execCommand
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+  return Promise.resolve();
+}
 
 const DEFAULT_DIR = { date_added: -1, name: 1, price: 1, discount: -1, review: -1, release: -1, demo: 1 };
 
@@ -393,7 +419,7 @@ function rowHtml(g) {
   const date = g.release_date ? esc(g.release_date) : "";
   return `<a class="row" href="https://store.steampowered.com/app/${g.appid}" target="_blank" rel="noopener">
     <img class="thumb" src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">
-    <div class="name">${esc(g.name || "Untitled")}</div>
+    <div class="name"><span class="name-text">${esc(g.name || "Untitled")}</span><button class="copybtn" data-name="${esc(g.name || "")}" title="Copy title"><svg width="11" height="11" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
     <div class="tagline">${tags}</div>
     <div class="date">${date}</div>
     <div>${reviewHtml(g)}</div>
@@ -449,6 +475,19 @@ $("taglist").addEventListener("click", e => {
   toggleTag(tag.dataset.tag);
 });
 $("rows").addEventListener("click", e => {
+  const copy = e.target.closest(".copybtn");
+  if (copy) {
+    e.preventDefault();
+    copyText(copy.dataset.name).then(() => {
+      copy.classList.add("ok");
+      copy.textContent = "✔";
+      setTimeout(() => {
+        copy.classList.remove("ok");
+        copy.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10.5v-6a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      }, 1200);
+    });
+    return;
+  }
   const mini = e.target.closest(".mini");
   if (!mini) return;
   e.preventDefault();
