@@ -85,7 +85,7 @@ def resolve_steamid(value):
     return None
 
 
-STEAMID = resolve_steamid(ENV.get("STEAM_PROFILE"))
+STEAMID = None  # resolved in main() — importing the module must not touch the network
 try:
     PORT = int(ENV.get("PORT", "8000"))  # web server port
 except ValueError:
@@ -153,6 +153,28 @@ def load_json(path):
 def default_header(appid):
     return ("https://shared.akamai.steamstatic.com/store_item_assets/"
             "steam/apps/%d/header.jpg" % appid)
+
+
+STEAMID_CACHE = os.path.join(CACHE_DIR, "steamid.txt")
+
+
+def cached_steamid(profile):
+    """ID resolved earlier for this exact profile value, or None."""
+    try:
+        with open(STEAMID_CACHE, "r", encoding="utf-8") as f:
+            saved_profile, saved_id = f.read().strip().split("|", 1)
+        return saved_id if saved_profile == (profile or "").strip() else None
+    except Exception:
+        return None
+
+
+def save_steamid_cache(profile, steamid):
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(STEAMID_CACHE, "w", encoding="utf-8") as f:
+            f.write("%s|%s" % ((profile or "").strip(), steamid))
+    except Exception:
+        pass
 
 # ------------------------- data sources -------------------------
 
@@ -520,12 +542,22 @@ def lan_ip():
 
 
 def main():
+    global STEAMID
+    profile = ENV.get("STEAM_PROFILE")
+    STEAMID = resolve_steamid(profile)
+    if not STEAMID:
+        # Steam is unreachable or rate-limiting — fall back to the ID
+        # resolved on one of the previous runs
+        STEAMID = cached_steamid(profile)
+        if STEAMID:
+            log("Steam is unreachable — using the previously resolved profile ID")
     if not STEAMID:
         print("Steam profile is not set.")
         print("Create a .env file next to server.py with the line:")
         print('  STEAM_PROFILE=https://steamcommunity.com/id/your-name')
         print("See .env.example for a template")
         return
+    save_steamid_cache(profile, STEAMID)
 
     os.makedirs(GAMES_DIR, exist_ok=True)
     load_cache()
