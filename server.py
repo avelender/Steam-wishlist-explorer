@@ -361,6 +361,10 @@ def sync_worker(refetch_stale):
                 # the game has no tags yet (SteamSpy adds them to new games
                 # with a delay) — try again on every refresh
                 full_queue.append(appid)
+            elif "has_demo" not in rec:
+                # one-time catch-up: entries saved before the demo field
+                # was introduced get fresh details on the next refresh
+                full_queue.append(appid)
 
         total = len(full_queue) + len(reprice_queue)
         with SYNC.lock:
