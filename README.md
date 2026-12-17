@@ -7,6 +7,8 @@ sorting, tag filtering, search
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-blue) ![License](https://img.shields.io/badge/License-MIT-green)
 
+<img src="https://github.com/avelender/Steam-wishlist-explorer/blob/main/ss.png">
+
 ## Features
 
 - Game list as rows: cover, title, tags, release date, rating, discounted price
