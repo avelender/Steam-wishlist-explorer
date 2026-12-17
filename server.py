@@ -197,6 +197,7 @@ def fetch_details(appid):
         return None
 
     price = data.get("price_overview") or {}
+    release_date = (data.get("release_date") or {}).get("date")
     return {
         "name": data.get("name"),
         "is_free": bool(data.get("is_free")),
@@ -206,7 +207,8 @@ def fetch_details(appid):
         "price_initial_formatted": price.get("initial_formatted"),
         "discount": price.get("discount_percent", 0) or 0,
         "currency": price.get("currency"),
-        "release_date": (data.get("release_date") or {}).get("date"),
+        "release_date": release_date,
+        "release_ts": parse_release_ts(release_date),
         "coming_soon": bool((data.get("release_date") or {}).get("coming_soon")),
         "genres": [g.get("description") for g in data.get("genres", []) if g.get("description")],
         "image": data.get("header_image") or default_header(appid),
@@ -427,9 +429,13 @@ def load_cache():
             try:
                 rec = load_json(os.path.join(GAMES_DIR, name))
                 if rec and rec.get("appid"):
+                    # older cache entries have no release_ts — restore it
+                    # from the saved date text
+                    if rec.get("release_ts") is None and rec.get("release_date"):
+                        rec["release_ts"] = parse_release_ts(rec["release_date"])
                     GAMES[rec["appid"]] = rec
-            except Exception:
-                pass
+            except Exception as exc:
+                log("Skipping broken cache file %s: %s" % (name, exc))
         log("Games cache: %d records" % len(GAMES))
 
 # ------------------------- web server -------------------------
