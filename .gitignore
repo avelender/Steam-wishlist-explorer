@@ -1,0 +1,12 @@
+# personal settings (Steam profile link)
+.env
+
+# Steam data cache
+cache/
+
+# server run log
+server.log
+
+# Python service files
+__pycache__/
+*.pyc
